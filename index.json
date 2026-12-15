@@ -130,12 +130,12 @@
       },
       "versions": [
         {
-          "version": "0.10.1",
-          "publishTimestamp": 1797083497,
+          "version": "0.10.2",
+          "publishTimestamp": 1797303685,
           "source": {
             "type": "git",
             "url": "https://github.com/oliblue-evan/dsh-liao-models",
-            "commit": "64f7d707cf4ef8b7068e7b8cc5c2ad9548ccecf1"
+            "commit": "05826684beddc15ab1da0ac2166ae029b4d518d3"
           },
           "engines": {
             "dsh": ">=0.2.1-rc.2 <0.4.0-0"
