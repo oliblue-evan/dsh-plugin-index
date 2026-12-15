@@ -1,0 +1,71 @@
+name: Sync plugin index
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-plugin-index-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Sync index metadata
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/sync-index.mjs
+
+      - name: Validate changes
+        id: validate
+        shell: bash
+        run: |
+          git diff --check -- index.json
+
+          if git diff --quiet -- index.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "index.json is already up to date"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat -- index.json
+          fi
+
+      - name: Commit and push index changes
+        if: steps.validate.outputs.changed == 'true'
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.json
+          git commit -m "chore: sync plugin index"
+
+          for attempt in 1 2; do
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+
+            if [ "$attempt" -eq 2 ]; then
+              echo "Push to main failed after conflict retry" >&2
+              exit 1
+            fi
+
+            git pull --rebase origin main
+          done

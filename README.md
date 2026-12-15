@@ -18,4 +18,12 @@ The index declares categories, capability labels and sort keys, and each plugin 
 - `dsh-liao-github` — GitHub Authorization
 - `dsh-liao-sidebar` — Sidebar Organizer
 
-The index is static. To publish a new plugin release, update the version, commit SHA, and commit timestamp in `index.json`, then push the change to `main`.
+## Automatic updates
+
+`.github/workflows/sync-index.yml` runs `scripts/sync-index.mjs` approximately every 15 minutes (GitHub may delay scheduled runs) and on manual `workflow_dispatch`. For each plugin, the script reads npm's `dist-tags.latest`, resolves the matching `v<version>` Git tag to its commit, and verifies that npm and the tag's `package.json` agree before updating `index.json`. Mismatched releases are skipped, versions are never automatically downgraded, and metadata can be repaired for an unchanged version.
+
+The workflow commits and pushes `index.json` to `main` only when the file changed and `git diff --check` passes, using the built-in `GITHUB_TOKEN`. To check locally without writing the file:
+
+```sh
+GITHUB_TOKEN="$(gh auth token)" node scripts/sync-index.mjs --check
+```
